@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev,router]"
+      - run: python -m ruff check src tests
+      - name: Unit tests (mocked VMM, real proxy)
+        run: python -m pytest -q
+      - name: doctor explains requirements (non-zero exit expected without KVM)
+        shell: bash
+        run: skillab-firecracker doctor || true
+
+  microvm:
+    name: real Firecracker microVM (ubuntu-latest + KVM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Enable KVM for the runner user
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Firecracker, jailer and guest kernel
+        run: |
+          sh scripts/fetch-firecracker.sh "$HOME/fc"
+          echo "SKILLAB_FC_FIRECRACKER=$HOME/fc/firecracker" >> "$GITHUB_ENV"
+          echo "SKILLAB_FC_KERNEL=$HOME/fc/vmlinux" >> "$GITHUB_ENV"
+          echo "SKILLAB_FC_ROOTFS=$HOME/fc/rootfs.ext4" >> "$GITHUB_ENV"
+          "$HOME/fc/firecracker" --version
+      - run: python -m pip install -e ".[dev,router]"
+      - name: Build the guest rootfs from guest/Dockerfile
+        run: sudo -E env PATH="$PATH" skillab-firecracker build-rootfs --dockerfile guest/Dockerfile --context . --out "$HOME/fc/rootfs.ext4"
+      - name: doctor
+        run: sudo -E env PATH="$PATH" skillab-firecracker doctor
+      - name: Boot real microVMs (kernel, egress, secrets, teardown, Router skill run)
+        run: sudo -E env PATH="$PATH" python -m pytest -m kvm tests/integration -v -s -rs
+      - name: Jailer boot
+        continue-on-error: true
+        run: sudo -E env PATH="$PATH" SKILLAB_FC_JAILER="$HOME/fc/jailer" python -m pytest -m kvm tests/integration -v -s -rs -k jailer
+      - name: CLI sandboxed skill run
+        run: sudo -E env PATH="$PATH" skillab-firecracker run postmortem "Write a postmortem for a 20 minute API outage"

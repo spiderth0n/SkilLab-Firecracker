@@ -1,0 +1,18 @@
+# docker compose run --rm host doctor
+# docker compose run --rm host build-rootfs --out /opt/skillab-fc/images/rootfs.ext4
+# docker compose run --rm host run postmortem "Write a postmortem for yesterday's outage"
+services:
+  host:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    privileged: true          # tap devices + nftables for the per-VM network
+    network_mode: host
+    devices: ["/dev/kvm:/dev/kvm", "/dev/net/tun:/dev/net/tun"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # only for build-rootfs
+      - skillab-fc:/opt/skillab-fc/images
+    environment:
+      - SKILLAB_FC_ROOTFS=/opt/skillab-fc/images/rootfs.ext4
+      - OPENAI_API_KEY        # passed through from your shell; stays on the host side, never enters a guest
+      - ANTHROPIC_API_KEY
+volumes:
+  skillab-fc: {}

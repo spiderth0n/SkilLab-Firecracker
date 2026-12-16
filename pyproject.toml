@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillab-firecracker"
+version = "0.1.0"
+description = "Run SkilLab skills and SkilLab-Router tasks inside throwaway Firecracker microVMs: own kernel, deny-by-default egress, host-side secret injection."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "spiderth0n" }]
+requires-python = ">=3.11"
+keywords = ["firecracker", "microvm", "sandbox", "agents", "skills", "skillab"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: POSIX :: Linux",
+]
+dependencies = []
+
+[project.optional-dependencies]
+router = ["skillab-router @ git+https://github.com/spiderth0n/SkilLab-Router"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/spiderth0n/SkilLab-Firecracker"
+Router = "https://github.com/spiderth0n/SkilLab-Router"
+
+[project.scripts]
+skillab-firecracker = "skillab_firecracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not kvm'"
+markers = ["kvm: boots a real Firecracker microVM (Linux, /dev/kvm, root, SKILLAB_FC_KERNEL and SKILLAB_FC_ROOTFS)"]
