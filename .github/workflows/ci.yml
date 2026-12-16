@@ -54,13 +54,13 @@ jobs:
           "$HOME/fc/firecracker" --version
       - run: python -m pip install -e ".[dev,router]"
       - name: Build the guest rootfs from guest/Dockerfile
-        run: sudo -E env PATH="$PATH" skillab-firecracker build-rootfs --dockerfile guest/Dockerfile --context . --out "$HOME/fc/rootfs.ext4"
+        run: sh .github/ci-sudo.sh skillab-firecracker build-rootfs --dockerfile guest/Dockerfile --context . --out "$HOME/fc/rootfs.ext4"
       - name: doctor
-        run: sudo -E env PATH="$PATH" skillab-firecracker doctor
+        run: sh .github/ci-sudo.sh skillab-firecracker doctor
       - name: Boot real microVMs (kernel, egress, secrets, teardown, Router skill run)
-        run: sudo -E env PATH="$PATH" python -m pytest -m kvm tests/integration -v -s -rs
+        run: sh .github/ci-sudo.sh python -m pytest -m kvm tests/integration -v -s -rs
       - name: Jailer boot
         continue-on-error: true
-        run: sudo -E env PATH="$PATH" SKILLAB_FC_JAILER="$HOME/fc/jailer" python -m pytest -m kvm tests/integration -v -s -rs -k jailer
+        run: SKILLAB_FC_JAILER="$HOME/fc/jailer" sh .github/ci-sudo.sh python -m pytest -m kvm tests/integration -v -s -rs -k jailer
       - name: CLI sandboxed skill run
-        run: sudo -E env PATH="$PATH" skillab-firecracker run postmortem "Write a postmortem for a 20 minute API outage"
+        run: sh .github/ci-sudo.sh skillab-firecracker run postmortem "Write a postmortem for a 20 minute API outage"

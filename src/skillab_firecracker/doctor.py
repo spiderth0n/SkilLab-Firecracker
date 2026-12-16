@@ -41,7 +41,7 @@ def checks() -> list[dict]:
     for env, what in (("SKILLAB_FC_KERNEL", "guest kernel"), ("SKILLAB_FC_ROOTFS", "guest rootfs")):
         p = os.environ.get(env)
         add(what, bool(p and Path(p).is_file()), p or f"{env} unset",
-            f"set {env}" + (" (scripts/fetch-kernel.sh)" if env == "SKILLAB_FC_KERNEL" else " (skillab-firecracker build-rootfs)"))
+            f"set {env}" + (" (scripts/fetch-firecracker.sh)" if env == "SKILLAB_FC_KERNEL" else " (skillab-firecracker build-rootfs)"))
     for tool, fix in (("ip", "install iproute2"), ("nft", "install nftables"), ("mkfs.ext4", "install e2fsprogs"),
                       ("docker", "install Docker (only needed to build a rootfs)")):
         add(tool, bool(shutil.which(tool)), "found" if shutil.which(tool) else "not found", fix, required=tool != "docker")
