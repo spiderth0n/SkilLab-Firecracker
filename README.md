@@ -1,6 +1,6 @@
 # SkilLab-Firecracker
 
-Run a SkilLab skill, or a SkilLab-Router task, inside a throwaway [Firecracker](https://firecracker-microvm.github.io/) microVM.
+I built SkilLab-Firecracker to run a SkilLab skill, or a SkilLab-Router task, inside a throwaway [Firecracker](https://firecracker-microvm.github.io/) microVM.
 
 - **Its own kernel.** Every run boots a separate guest kernel. It is not a container.
 - **Secrets never enter the guest.** The guest only gets placeholder strings. A host-side proxy swaps in the real credential on requests to that credential's own host.
@@ -34,7 +34,7 @@ A run works like this:
 
 1. **Rootfs from a Dockerfile.** `skillab-firecracker build-rootfs` runs `docker build` and `docker export`, adds `/sbin/skillab-init`, then runs `mkfs.ext4 -d`. Any image that has `python3` works. The default `guest/Dockerfile` also installs skillab-router.
 2. **Create.** A fresh sparse copy of the rootfs is made. The task (argv, stdin, non-secret env) goes on a read-only second drive, and the task is refused if it contains any host secret value. A /30 tap and an nftables table come up, and the proxy starts on the tap address. Firecracker's machine config sets the vCPU, memory and optional NIC bandwidth limits.
-3. **Run.** Firecracker starts with `--no-api --config-file`, so there is no control socket. The guest init runs the task, prints the result between markers on the serial console and reboots, which makes Firecracker exit. A wall-clock timeout kills the VM.
+3. **Run.** I chose to start Firecracker with `--no-api --config-file`, so there is no control socket. The guest init runs the task, prints the result between markers on the serial console and reboots, which makes Firecracker exit. A wall-clock timeout kills the VM.
 4. **Destroy.** The VM is killed, the proxy stopped, the nftables table and tap deleted and the work directory removed. Every step runs even if an earlier one failed, and `destroy()` is idempotent.
 
 ### Router integration
