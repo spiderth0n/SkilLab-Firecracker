@@ -2,10 +2,10 @@
 
 I built SkilLab-Firecracker to run a SkilLab skill, or a SkilLab-Router task, inside a throwaway [Firecracker](https://firecracker-microvm.github.io/) microVM.
 
-- **Its own kernel.** Every run boots a separate guest kernel. It is not a container.
-- **Secrets never enter the guest.** The guest only gets placeholder strings. A host-side proxy swaps in the real credential on requests to that credential's own host.
-- **Egress is denied by default.** The guest's tap device can reach exactly one address: the proxy port. The proxy only forwards to allowlisted hosts.
-- **Destroyed afterwards.** The VM process, tap device, nftables table, rootfs copy and work directory are removed when the run ends. That also happens after errors and timeouts.
+- **Its own kernel.** I booted a separate guest kernel for every run. It is not a container.
+- **Secrets never enter the guest.** I gave the guest only placeholder strings. I put a proxy on the host that swaps in the real credential on requests to that credential's own host.
+- **Egress is denied by default.** I let the guest's tap device reach exactly one address: the proxy port. I made the proxy forward only to allowlisted hosts.
+- **Destroyed afterwards.** I removed the VM process, tap device, nftables table, rootfs copy and work directory when the run ends, including after errors and timeouts.
 
 It is part of [SkilLab](https://github.com/spiderth0n/SkilLab) and is an optional runtime backend for [SkilLab-Router](https://github.com/spiderth0n/SkilLab-Router).
 
@@ -32,14 +32,14 @@ flowchart LR
 
 A run works like this:
 
-1. **Rootfs from a Dockerfile.** `skillab-firecracker build-rootfs` runs `docker build` and `docker export`, adds `/sbin/skillab-init`, then runs `mkfs.ext4 -d`. Any image that has `python3` works. The default `guest/Dockerfile` also installs skillab-router.
+1. **Rootfs from a Dockerfile.** I built the rootfs from a Dockerfile, following the pattern from 0xthierry/microvm (see Credits): `skillab-firecracker build-rootfs` runs `docker build` and `docker export`, adds `/sbin/skillab-init`, then runs `mkfs.ext4 -d`. Any image that has `python3` works. The default `guest/Dockerfile` also installs skillab-router.
 2. **Create.** A fresh sparse copy of the rootfs is made. The task (argv, stdin, non-secret env) goes on a read-only second drive, and the task is refused if it contains any host secret value. A /30 tap and an nftables table come up, and the proxy starts on the tap address. Firecracker's machine config sets the vCPU, memory and optional NIC bandwidth limits.
 3. **Run.** I chose to start Firecracker with `--no-api --config-file`, so there is no control socket. The guest init runs the task, prints the result between markers on the serial console and reboots, which makes Firecracker exit. A wall-clock timeout kills the VM.
-4. **Destroy.** The VM is killed, the proxy stopped, the nftables table and tap deleted and the work directory removed. Every step runs even if an earlier one failed, and `destroy()` is idempotent.
+4. **Destroy.** I made teardown guaranteed: the VM is killed, the proxy stopped, the nftables table and tap deleted and the work directory removed. Every step runs even if an earlier one failed, and `destroy()` is idempotent.
 
 ### Router integration
 
-SkilLab-Router (`skillab_router/runtimes.py`) wraps the provider in a `SandboxedProvider` when a call asks for a runtime. The default behaviour is unchanged. You opt in with any of these:
+SkilLab-Router (`skillab_router/runtimes.py`) wraps the provider in a `SandboxedProvider` when a call asks for a runtime. I left the default behaviour unchanged. You opt in with any of these:
 
 - in a skill's `skill.yaml` or manifest entry: `runtime: firecracker` or `sandbox: true`;
 - per request: `Router.route(..., runtime="firecracker")`, `skillab-router route --sandbox "..."`, or `"runtime": "firecracker"` in `POST /v1/route` and the `route_request` MCP tool.
