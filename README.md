@@ -1,5 +1,7 @@
 # SkilLab-Firecracker
 
+> **V2 documentation** for branch `SkilLab-Firecracker-V2`. Stable core is `main`; V2 changes reach it only through pull requests. See [SkilLab branches](https://github.com/spiderth0n/SkilLab/blob/SkilLabV2/docs/BRANCHES.md) and [installation on every OS](https://github.com/spiderth0n/SkilLab/blob/SkilLabV2/docs/INSTALL.md).
+
 I built SkilLab-Firecracker to run a SkilLab skill, or a SkilLab-Router task, inside a throwaway [Firecracker](https://firecracker-microvm.github.io/) microVM.
 
 - **Its own kernel.** I booted a separate guest kernel for every run. It is not a container.
@@ -81,7 +83,7 @@ docker compose run --rm host run postmortem "Write a postmortem for a 20 minute 
 **Without Docker for the host tools:**
 
 ```bash
-pip install "skillab-firecracker[router] @ git+https://github.com/spiderth0n/SkilLab-Firecracker"
+pip install "skillab-firecracker[router] @ git+https://github.com/spiderth0n/SkilLab-Firecracker@SkilLab-Firecracker-V2"
 eval "$(sh scripts/fetch-firecracker.sh ~/.skillab-fc | tail -1)"     # firecracker, jailer, kernel
 sudo -E skillab-firecracker build-rootfs --out ~/.skillab-fc/rootfs.ext4
 export SKILLAB_FC_ROOTFS=~/.skillab-fc/rootfs.ext4
@@ -118,6 +120,8 @@ print(res.ok, res.stdout, res.guest["kernel"], res.egress)
 
 - `python -m pytest` runs the unit tests on any OS. They use a mocked VMM (`tests/fake_vmm.py`), a real proxy on localhost, and a Router skill run through the mocked VM.
 - `sudo -E python -m pytest -m kvm tests/integration` boots real microVMs. It checks that the guest has its own kernel, that egress is denied except for the allowlist, that the secret was injected on the host but is absent from the guest's env, files and disks, that the VM, tap, table and work directory are gone afterwards, that a timeout kills the VM, and that a Router skill call runs inside a VM. CI runs these on GitHub's ubuntu-latest runners with KVM enabled.
+
+- V2 isolation verification is in [tests/test_isolation_verification.py](tests/test_isolation_verification.py).
 
 ## Credits
 
