@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, SkilLab-Firecracker-V2]
   pull_request:
   workflow_dispatch:
 
